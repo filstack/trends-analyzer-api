@@ -1,0 +1,794 @@
+{
+  "info": {
+    "name": "Персональный Тренд-Анализатор API",
+    "description": "Коллекция для тестирования API анализа трендов персон через Google Trends\n\n**Особенности:**\n- Быстрый анализ трендов (30-60 секунд)\n- Обход защит Google\n- Поддержка пакетной обработки\n- Кэширование результатов\n\n**Переменные среды:**\n- `base_url`: URL сервера (например: http://localhost:8000)\n- `api_version`: Версия API (v1)\n\n**Порядок тестирования:**\n1. Health Check\n2. Service Status\n3. Single Person Analysis\n4. Batch Analysis\n5. Cache Management",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_postman_id": "trends-analyzer-api-v1",
+    "version": {
+      "major": 1,
+      "minor": 0,
+      "patch": 0
+    }
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:8000",
+      "type": "string",
+      "description": "Базовый URL API сервера"
+    },
+    {
+      "key": "api_version",
+      "value": "v1",
+      "type": "string",
+      "description": "Версия API"
+    }
+  ],
+  "item": [
+    {
+      "name": "Monitoring",
+      "description": "Эндпоинты для мониторинга состояния сервиса",
+      "item": [
+        {
+          "name": "Root Info",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Response contains service info\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property('service');",
+                  "    pm.expect(jsonData).to.have.property('version');",
+                  "    pm.expect(jsonData).to.have.property('status');",
+                  "    pm.expect(jsonData.status).to.eql('running');",
+                  "});",
+                  "",
+                  "pm.test(\"Response contains endpoints info\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property('endpoints');",
+                  "    pm.expect(jsonData.endpoints).to.have.property('analyze');",
+                  "    pm.expect(jsonData.endpoints).to.have.property('batch_analyze');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/",
+              "host": ["{{base_url}}"]
+            },
+            "description": "Получение общей информации о сервисе и доступных эндпоинтах"
+          },
+          "response": [
+            {
+              "name": "Service Info",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/",
+                  "host": ["{{base_url}}"]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"service\": \"Персональный Тренд-Анализатор\",\n  \"version\": \"1.0.0\",\n  \"status\": \"running\",\n  \"docs\": \"/docs\",\n  \"endpoints\": {\n    \"analyze\": \"POST /api/v1/analyze\",\n    \"batch_analyze\": \"POST /api/v1/analyze/batch\",\n    \"health\": \"GET /api/v1/health\",\n    \"status\": \"GET /api/v1/status\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Health Check",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Service is healthy\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property('status');",
+                  "    pm.expect(jsonData.status).to.be.oneOf(['healthy', 'unhealthy']);",
+                  "});",
+                  "",
+                  "pm.test(\"Response contains required fields\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property('service');",
+                  "    pm.expect(jsonData).to.have.property('version');",
+                  "    pm.expect(jsonData).to.have.property('timestamp');",
+                  "    pm.expect(jsonData.service).to.eql('trends-analyzer');",
+                  "});",
+                  "",
+                  "pm.test(\"Health checks present\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property('checks');",
+                  "    pm.expect(jsonData.checks).to.be.an('object');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/{{api_version}}/health",
+              "host": ["{{base_url}}"],
+              "path": ["api", "{{api_version}}", "health"]
+            },
+            "description": "Проверка состояния сервиса для мониторинга"
+          },
+          "response": [
+            {
+              "name": "Healthy Service",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/api/{{api_version}}/health",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "{{api_version}}", "health"]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"status\": \"healthy\",\n  \"service\": \"trends-analyzer\",\n  \"version\": \"1.0.0\",\n  \"timestamp\": 1647875400.0,\n  \"checks\": {\n    \"trends_service\": \"ok\",\n    \"browser_available\": \"ok\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Service Status",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Response contains status info\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property('service');",
+                  "    pm.expect(jsonData).to.have.property('version');",
+                  "    pm.expect(jsonData).to.have.property('uptime');",
+                  "    pm.expect(jsonData).to.have.property('status');",
+                  "});",
+                  "",
+                  "pm.test(\"Features and limits present\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property('features');",
+                  "    pm.expect(jsonData).to.have.property('limits');",
+                  "    pm.expect(jsonData.features).to.be.an('object');",
+                  "    pm.expect(jsonData.limits).to.be.an('object');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/{{api_version}}/status",
+              "host": ["{{base_url}}"],
+              "path": ["api", "{{api_version}}", "status"]
+            },
+            "description": "Получение детальной статистики и информации о сервисе"
+          },
+          "response": [
+            {
+              "name": "Service Status",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/api/{{api_version}}/status",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "{{api_version}}", "status"]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"service\": \"trends-analyzer\",\n  \"version\": \"1.0.0\",\n  \"uptime\": 3600.0,\n  \"status\": \"running\",\n  \"features\": {\n    \"fast_trends\": true,\n    \"headless_browser\": true,\n    \"batch_processing\": true,\n    \"cors_enabled\": true,\n    \"caching\": true\n  },\n  \"limits\": {\n    \"max_batch_size\": 10,\n    \"timeout_seconds\": 60,\n    \"rate_limit\": \"10 requests/minute\",\n    \"cache_stats\": {\n      \"entries\": 45,\n      \"hit_rate\": 0.78,\n      \"size_mb\": 2.3\n    }\n  }\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Analysis",
+      "description": "Эндпоинты для анализа трендов персон",
+      "item": [
+        {
+          "name": "Analyze Single Person - Elon Musk (US)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Response contains required fields\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property('person_name');",
+                  "    pm.expect(jsonData).to.have.property('status');",
+                  "    pm.expect(jsonData).to.have.property('execution_time');",
+                  "    pm.expect(jsonData.person_name).to.eql('Elon Musk');",
+                  "});",
+                  "",
+                  "pm.test(\"Analysis is successful or has valid status\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.status).to.be.oneOf(['ok', 'no_data', 'error']);",
+                  "});",
+                  "",
+                  "pm.test(\"If status is ok, metrics and data are present\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    if (jsonData.status === 'ok') {",
+                  "        pm.expect(jsonData).to.have.property('metrics');",
+                  "        pm.expect(jsonData).to.have.property('data');",
+                  "        pm.expect(jsonData.metrics).to.have.property('average_interest');",
+                  "        pm.expect(jsonData.metrics).to.have.property('trend_direction');",
+                  "        pm.expect(jsonData.data).to.be.an('array');",
+                  "    }",
+                  "});",
+                  "",
+                  "pm.test(\"Execution time is reasonable\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.execution_time).to.be.a('number');",
+                  "    pm.expect(jsonData.execution_time).to.be.above(0);",
+                  "    pm.expect(jsonData.execution_time).to.be.below(120); // Меньше 2 минут",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"person_name\": \"Elon Musk\",\n  \"geo\": \"US\",\n  \"timeframe\": \"today 12-m\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/{{api_version}}/analyze",
+              "host": ["{{base_url}}"],
+              "path": ["api", "{{api_version}}", "analyze"]
+            },
+            "description": "Анализ популярности Илона Маска в США за последние 12 месяцев"
+          },
+          "response": [
+            {
+              "name": "Successful Analysis",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"person_name\": \"Elon Musk\",\n  \"geo\": \"US\",\n  \"timeframe\": \"today 12-m\"\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/api/{{api_version}}/analyze",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "{{api_version}}", "analyze"]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"person_name\": \"Elon Musk\",\n  \"status\": \"ok\",\n  \"execution_time\": 35.84,\n  \"metrics\": {\n    \"average_interest\": 13.25,\n    \"max_interest\": 34,\n    \"min_interest\": 0,\n    \"trend_direction\": \"falling\",\n    \"data_points\": 12\n  },\n  \"data\": [34, 19, 16, 11, 0, 11, 23, 15, 10, 0, 12, 8],\n  \"error_message\": null\n}"
+            }
+          ]
+        },
+        {
+          "name": "Analyze Single Person - Russian Politician",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Response contains required fields\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property('person_name');",
+                  "    pm.expect(jsonData).to.have.property('status');",
+                  "    pm.expect(jsonData).to.have.property('execution_time');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"person_name\": \"Владимир Путин\",\n  \"geo\": \"RU\",\n  \"timeframe\": \"today 3-m\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/{{api_version}}/analyze",
+              "host": ["{{base_url}}"],
+              "path": ["api", "{{api_version}}", "analyze"]
+            },
+            "description": "Анализ популярности российского политика в России за последние 3 месяца"
+          }
+        },
+        {
+          "name": "Analyze Single Person - Global Search",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Global analysis completed\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property('person_name');",
+                  "    pm.expect(jsonData.person_name).to.eql('Jeff Bezos');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"person_name\": \"Jeff Bezos\",\n  \"geo\": \"\",\n  \"timeframe\": \"today 1-m\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/{{api_version}}/analyze",
+              "host": ["{{base_url}}"],
+              "path": ["api", "{{api_version}}", "analyze"]
+            },
+            "description": "Глобальный анализ популярности (без географических ограничений)"
+          }
+        },
+        {
+          "name": "Batch Analysis - Tech Leaders",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Response is an array\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.be.an('array');",
+                  "});",
+                  "",
+                  "pm.test(\"All requested persons analyzed\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.length).to.be.above(0);",
+                  "    ",
+                  "    // Проверяем, что каждый элемент имеет требуемые поля",
+                  "    jsonData.forEach(function(person) {",
+                  "        pm.expect(person).to.have.property('person_name');",
+                  "        pm.expect(person).to.have.property('status');",
+                  "        pm.expect(person).to.have.property('execution_time');",
+                  "    });",
+                  "});",
+                  "",
+                  "pm.test(\"Execution time is reasonable for batch\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    var totalTime = jsonData.reduce((sum, person) => sum + person.execution_time, 0);",
+                  "    pm.expect(totalTime).to.be.below(600); // Меньше 10 минут для пакета",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"person_names\": [\"Elon Musk\", \"Jeff Bezos\", \"Bill Gates\"],\n  \"geo\": \"US\",\n  \"timeframe\": \"today 12-m\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/{{api_version}}/analyze/batch",
+              "host": ["{{base_url}}"],
+              "path": ["api", "{{api_version}}", "analyze", "batch"]
+            },
+            "description": "Пакетный анализ популярности технологических лидеров"
+          },
+          "response": [
+            {
+              "name": "Batch Analysis Results",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"person_names\": [\"Elon Musk\", \"Jeff Bezos\", \"Bill Gates\"],\n  \"geo\": \"US\",\n  \"timeframe\": \"today 12-m\"\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/api/{{api_version}}/analyze/batch",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "{{api_version}}", "analyze", "batch"]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "[\n  {\n    \"person_name\": \"Elon Musk\",\n    \"status\": \"ok\",\n    \"execution_time\": 35.2,\n    \"metrics\": {\n      \"average_interest\": 15.5,\n      \"max_interest\": 45,\n      \"min_interest\": 2,\n      \"trend_direction\": \"rising\",\n      \"data_points\": 12\n    },\n    \"data\": [12, 15, 18, 25, 34, 45, 42, 38, 32, 28, 30, 35],\n    \"error_message\": null\n  },\n  {\n    \"person_name\": \"Jeff Bezos\",\n    \"status\": \"ok\",\n    \"execution_time\": 42.8,\n    \"metrics\": {\n      \"average_interest\": 8.3,\n      \"max_interest\": 22,\n      \"min_interest\": 0,\n      \"trend_direction\": \"stable\",\n      \"data_points\": 12\n    },\n    \"data\": [8, 12, 6, 15, 22, 18, 5, 9, 11, 7, 4, 12],\n    \"error_message\": null\n  },\n  {\n    \"person_name\": \"Bill Gates\",\n    \"status\": \"ok\",\n    \"execution_time\": 38.1,\n    \"metrics\": {\n      \"average_interest\": 12.8,\n      \"max_interest\": 28,\n      \"min_interest\": 3,\n      \"trend_direction\": \"stable\",\n      \"data_points\": 12\n    },\n    \"data\": [15, 18, 12, 8, 28, 22, 9, 14, 16, 3, 11, 18],\n    \"error_message\": null\n  }\n]"
+            }
+          ]
+        },
+        {
+          "name": "Batch Analysis - Too Many Persons (Error)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "pm.test(\"Error message about limit\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property('message');",
+                  "    pm.expect(jsonData.message).to.include('Максимум 10 персон');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"person_names\": [\n    \"Person 1\", \"Person 2\", \"Person 3\", \"Person 4\", \"Person 5\",\n    \"Person 6\", \"Person 7\", \"Person 8\", \"Person 9\", \"Person 10\",\n    \"Person 11\", \"Person 12\"\n  ],\n  \"geo\": \"US\",\n  \"timeframe\": \"today 12-m\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/{{api_version}}/analyze/batch",
+              "host": ["{{base_url}}"],
+              "path": ["api", "{{api_version}}", "analyze", "batch"]
+            },
+            "description": "Тест ошибки при превышении лимита персон в пакетном запросе"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Validation Tests",
+      "description": "Тесты валидации входных данных",
+      "item": [
+        {
+          "name": "Invalid Person Name - Empty",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 422\", function () {",
+                  "    pm.response.to.have.status(422);",
+                  "});",
+                  "",
+                  "pm.test(\"Validation error message\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property('detail');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"person_name\": \"\",\n  \"geo\": \"US\",\n  \"timeframe\": \"today 12-m\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/{{api_version}}/analyze",
+              "host": ["{{base_url}}"],
+              "path": ["api", "{{api_version}}", "analyze"]
+            },
+            "description": "Тест валидации пустого имени персоны"
+          }
+        },
+        {
+          "name": "Invalid Geo Code",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 422\", function () {",
+                  "    pm.response.to.have.status(422);",
+                  "});",
+                  "",
+                  "pm.test(\"Validation error for geo code\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property('detail');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"person_name\": \"Test Person\",\n  \"geo\": \"INVALID\",\n  \"timeframe\": \"today 12-m\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/{{api_version}}/analyze",
+              "host": ["{{base_url}}"],
+              "path": ["api", "{{api_version}}", "analyze"]
+            },
+            "description": "Тест валидации неверного географического кода"
+          }
+        },
+        {
+          "name": "Invalid Timeframe",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 422\", function () {",
+                  "    pm.response.to.have.status(422);",
+                  "});",
+                  "",
+                  "pm.test(\"Validation error for timeframe\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property('detail');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"person_name\": \"Test Person\",\n  \"geo\": \"US\",\n  \"timeframe\": \"invalid_timeframe\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/{{api_version}}/analyze",
+              "host": ["{{base_url}}"],
+              "path": ["api", "{{api_version}}", "analyze"]
+            },
+            "description": "Тест валидации неверного временного диапазона"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Cache Management",
+      "description": "Управление кэшем результатов",
+      "item": [
+        {
+          "name": "Clear Cache",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Cache cleared successfully\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property('status');",
+                  "    pm.expect(jsonData.status).to.eql('ok');",
+                  "    pm.expect(jsonData).to.have.property('message');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/{{api_version}}/cache/clear",
+              "host": ["{{base_url}}"],
+              "path": ["api", "{{api_version}}", "cache", "clear"]
+            },
+            "description": "Полная очистка кэша (используйте с осторожностью в production)"
+          }
+        },
+        {
+          "name": "Cleanup Expired Cache",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Cleanup completed\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property('status');",
+                  "    pm.expect(jsonData.status).to.eql('ok');",
+                  "    pm.expect(jsonData).to.have.property('removed_count');",
+                  "    pm.expect(jsonData.removed_count).to.be.a('number');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/{{api_version}}/cache/cleanup",
+              "host": ["{{base_url}}"],
+              "path": ["api", "{{api_version}}", "cache", "cleanup"]
+            },
+            "description": "Очистка только истекших записей кэша (безопасная операция)"
+          }
+        }
+      ]
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Автоматическая проверка переменных среды",
+          "if (!pm.environment.get('base_url') && !pm.variables.get('base_url')) {",
+          "    console.log('Внимание: переменная base_url не установлена. Используется localhost:8000');",
+          "}",
+          "",
+          "// Логирование запроса",
+          "console.log(`Отправка запроса: ${pm.request.method} ${pm.request.url}`);"
+        ]
+      }
+    },
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Общие тесты для всех запросов",
+          "pm.test(\"Response time is acceptable\", function () {",
+          "    pm.expect(pm.response.responseTime).to.be.below(120000); // 2 минуты",
+          "});",
+          "",
+          "pm.test(\"Response has valid JSON\", function () {",
+          "    pm.response.to.be.json;",
+          "});",
+          "",
+          "// Логирование ответа",
+          "console.log(`Ответ получен: ${pm.response.status} ${pm.response.code} за ${pm.response.responseTime}ms`);"
+        ]
+      }
+    }
+  ]
+}

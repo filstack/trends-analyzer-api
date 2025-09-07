@@ -1,0 +1,81 @@
+version: '3.8'
+
+services:
+  trends-analyzer:
+    build: 
+      context: .
+      dockerfile: Dockerfile
+      target: production
+    container_name: trends-analyzer-dev
+    ports:
+      - "8000:8000"
+    environment:
+      # Режим разработки
+      - ENV=development
+      - DEBUG=true
+      - LOG_LEVEL=DEBUG
+      
+      # Настройки FastAPI
+      - APP_HOST=0.0.0.0
+      - APP_PORT=8000
+      - RELOAD=true
+      
+      # Настройки Chrome для headless режима
+      - DISPLAY=:99
+      - CHROME_OPTS=--headless --no-sandbox --disable-dev-shm-usage --disable-gpu --window-size=1920,1080 --disable-web-security --allow-running-insecure-content
+      
+      # Настройки Google Trends
+      - TRENDS_TIMEOUT=60
+      - TRENDS_RETRY_ATTEMPTS=3
+      - TRENDS_RETRY_DELAY=5
+      
+    volumes:
+      # Логи приложения
+      - ./logs:/app/logs
+      # Кэш Chrome данных
+      - ./cache:/app/cache
+      # Временные файлы Chrome
+      - chrome-user-data:/tmp/chrome-user-data
+      # Разработка: синхронизация кода (опционально)
+      - ./app:/app/app:ro
+      
+    restart: unless-stopped
+    
+    # Ограничения ресурсов для разработки
+    deploy:
+      resources:
+        limits:
+          cpus: '2.0'
+          memory: 2G
+        reservations:
+          cpus: '0.5'
+          memory: 512M
+    
+    # Health check для контроля состояния
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/api/v1/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    
+    # Настройки безопасности
+    security_opt:
+      - no-new-privileges:true
+    
+    # Логирование
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  # Persistent volume для Chrome user data
+  chrome-user-data:
+    driver: local
+
+# Сеть для изоляции (опционально)
+networks:
+  default:
+    driver: bridge

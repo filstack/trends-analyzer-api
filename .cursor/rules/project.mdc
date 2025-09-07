@@ -1,0 +1,161 @@
+---
+alwaysApply: true
+---
+
+## Техническое описание проекта: «Персональный Тренд-Анализатор»
+
+Высокопроизводительный сервис на **Python (FastAPI)** для быстрого анализа трендов персон в Google Trends с использованием **Selenium** и **undetected-chromedriver**.
+
+**Ключевые технологии:** FastAPI, Selenium, undetected-chromedriver, Pydantic, Docker
+
+### Архитектура решения
+
+1. **FastTrendsService** — ядро системы
+   * Использует `undetected-chromedriver` для обхода защит Google
+   * Получение реальных данных за 30-60 секунд (вместо 10-20 минут)
+   * Автоматическая ротация User-Agent и сессий
+   * Устойчивость к блокировкам Google
+
+2. **FastAPI REST API** — HTTP интерфейс
+   * CORS настроен для интеграции с n8n
+   * Swagger UI на `/docs` для тестирования
+   * Middleware для логирования запросов
+   * Graceful error handling
+
+### Функциональные требования (РЕАЛИЗОВАНО)
+
+1. **Быстрое получение трендов**
+   * ✅ Обработка одной персоны за 30-60 секунд
+   * ✅ Автоматический поиск по имени и фамилии
+   * ✅ Обход всех защит Google через браузерную эмуляцию
+   * ✅ Стабильная работа без блокировок
+
+2. **REST API эндпоинты**
+   * ✅ `POST /api/v1/analyze` — анализ одной персоны
+   * ✅ `POST /api/v1/analyze/batch` — пакетный анализ персон  
+   * ✅ `GET /api/v1/health` — проверка состояния сервиса
+   * ✅ `GET /api/v1/status` — статистика и метрики
+
+3. **Метрики и обработка данных**
+   * ✅ Средний индекс популярности
+   * ✅ Минимальное и максимальное значение
+   * ✅ Направление тренда (растущий/падающий/стабильный)
+   * ✅ Количество точек данных
+   * ✅ Время выполнения запроса
+
+4. **Гибкие параметры запросов**
+   * ✅ География (`geo`): "", "US", "RU", etc.
+   * ✅ Временной диапазон (`timeframe`): "today 1-m", "today 12-m", etc.
+   * ✅ Валидация входных данных через Pydantic
+
+5. **Готовность для production**
+   * ✅ Error handling с HTTP статус кодами
+   * ✅ Structured logging
+   * ✅ Health checks
+   * ✅ CORS для внешних интеграций
+
+### Текущая структура файлов
+
+```
+app/
+├── api/
+│   ├── __init__.py
+│   └── main.py              # FastAPI приложение
+├── models/
+│   ├── __init__.py
+│   ├── request.py           # Pydantic модели запросов
+│   └── response.py          # Pydantic модели ответов
+├── services/
+│   ├── __init__.py
+│   └── fast_trends_service.py  # Selenium-based сервис
+└── utils/
+    └── __init__.py
+
+docs/
+└── roadmap.md               # План развития проекта
+
+run_api.py                   # Скрипт запуска API
+requirements.txt             # Зависимости проекта
+```
+
+### Примеры использования (РАБОЧИЕ)
+
+**Запуск сервера:**
+```bash
+python run_api.py
+# API доступен на http://localhost:8000
+# Swagger UI: http://localhost:8000/docs
+```
+
+**Анализ одной персоны:**
+```json
+POST /api/v1/analyze
+{
+  "person_name": "Elon Musk",
+  "geo": "US", 
+  "timeframe": "today 1-m"
+}
+```
+
+**Ответ (за ~35 секунд):**
+```json
+{
+  "person_name": "Elon Musk",
+  "status": "ok",
+  "execution_time": 35.84,
+  "metrics": {
+    "average_interest": 13.25,
+    "max_interest": 34,
+    "min_interest": 0,
+    "trend_direction": "falling",
+    "data_points": 12
+  },
+  "data": [34, 19, 16, 11, 0, 11, 23, 15, 10, 0, 12, 8],
+  "error_message": null
+}
+```
+
+**Пакетный анализ:**
+```json
+POST /api/v1/analyze/batch  
+{
+  "person_names": ["Михаил Мишустин", "Владимир Путин"],
+  "geo": "RU",
+  "timeframe": "today 3-m"
+}
+```
+
+**Health check:**
+```json
+GET /api/v1/health
+{
+  "status": "healthy",
+  "service": "trends-analyzer", 
+  "version": "1.0.0",
+  "checks": {
+    "trends_service": "ok",
+    "browser_creation": "ok"
+  }
+}
+```
+
+### Интеграция с n8n
+
+Сервис готов для интеграции с n8n workflow:
+
+1. **HTTP Request Node** с endpoint `POST /api/v1/analyze`
+2. **JSON body** с параметрами персоны
+3. **Response** содержит метрики тренда за 30-60 секунд
+4. **Error handling** через HTTP статус коды
+
+**Пример n8n запроса:**
+- Method: POST
+- URL: `http://your-server:8000/api/v1/analyze`
+- Body: `{"person_name": "{{$json.name}}", "geo": "US"}`
+- Headers: `Content-Type: application/json`
+
+### Следующие этапы
+
+- **Docker контейнеризация** для развертывания на Ubuntu
+- **Production оптимизации** (логирование, мониторинг)
+- **Документация API** для n8n интеграции

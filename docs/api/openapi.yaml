@@ -1,0 +1,642 @@
+openapi: 3.0.3
+info:
+  title: Персональный Тренд-Анализатор API
+  description: |
+    REST API для анализа трендов персон через Google Trends.
+    
+    **Особенности:**
+    - Быстрый анализ трендов (30-60 секунд на персону)
+    - Обход защит Google через undetected-chromedriver
+    - Готов для интеграции с n8n и другими workflow системами
+    - Поддержка пакетной обработки до 10 персон
+    - Кэширование результатов для повышения производительности
+    
+    **Возможности:**
+    - Анализ популярности персон по времени
+    - Географическая фильтрация
+    - Различные временные диапазоны
+    - Метрики тренда (направление, средние значения, экстремумы)
+    - Health checks для мониторинга
+  version: 1.0.0
+  contact:
+    name: Trends Analyzer Support
+    url: https://github.com/your-repo/trends-analyzer
+  license:
+    name: MIT
+    url: https://opensource.org/licenses/MIT
+    
+servers:
+  - url: http://localhost:8000
+    description: Local development server
+  - url: https://your-domain.com
+    description: Production server
+
+tags:
+  - name: analysis
+    description: Анализ трендов персон
+  - name: monitoring
+    description: Мониторинг и статистика сервиса
+  - name: cache
+    description: Управление кэшем
+
+paths:
+  /:
+    get:
+      summary: Информация о сервисе
+      description: Возвращает общую информацию о сервисе и доступных эндпоинтах
+      responses:
+        '200':
+          description: Информация о сервисе
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  service:
+                    type: string
+                    example: "Персональный Тренд-Анализатор"
+                  version:
+                    type: string
+                    example: "1.0.0"
+                  status:
+                    type: string
+                    example: "running"
+                  docs:
+                    type: string
+                    example: "/docs"
+                  endpoints:
+                    type: object
+                    properties:
+                      analyze:
+                        type: string
+                        example: "POST /api/v1/analyze"
+                      batch_analyze:
+                        type: string
+                        example: "POST /api/v1/analyze/batch"
+                      health:
+                        type: string
+                        example: "GET /api/v1/health"
+                      status:
+                        type: string
+                        example: "GET /api/v1/status"
+
+  /api/v1/analyze:
+    post:
+      tags:
+        - analysis
+      summary: Анализ тренда одной персоны
+      description: |
+        Основной эндпоинт для анализа популярности персоны в Google Trends.
+        
+        **Время выполнения:** 30-60 секунд
+        **Рекомендация:** Используйте этот эндпоинт для n8n интеграции
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AnalyzeRequest'
+            examples:
+              elon_musk:
+                summary: Анализ Илона Маска в США
+                value:
+                  person_name: "Elon Musk"
+                  geo: "US"
+                  timeframe: "today 12-m"
+              putin_russia:
+                summary: Анализ Путина в России
+                value:
+                  person_name: "Владимир Путин"
+                  geo: "RU"
+                  timeframe: "today 3-m"
+              global_analysis:
+                summary: Глобальный анализ
+                value:
+                  person_name: "Jeff Bezos"
+                  geo: ""
+                  timeframe: "today 1-m"
+      responses:
+        '200':
+          description: Успешный анализ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnalyzeResponse'
+              examples:
+                successful_analysis:
+                  summary: Успешный анализ с данными
+                  value:
+                    person_name: "Elon Musk"
+                    status: "ok"
+                    execution_time: 35.84
+                    metrics:
+                      average_interest: 13.25
+                      max_interest: 34
+                      min_interest: 0
+                      trend_direction: "falling"
+                      data_points: 12
+                    data: [34, 19, 16, 11, 0, 11, 23, 15, 10, 0, 12, 8]
+                    error_message: null
+                no_data_analysis:
+                  summary: Анализ без данных
+                  value:
+                    person_name: "Unknown Person"
+                    status: "no_data"
+                    execution_time: 25.1
+                    metrics: null
+                    data: null
+                    error_message: "Недостаточно данных для анализа"
+        '400':
+          description: Некорректный запрос
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: true
+                message: "Имя персоны не может быть пустым"
+                status_code: 400
+                timestamp: 1647875400.0
+        '500':
+          description: Внутренняя ошибка сервера
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: true
+                message: "Ошибка при анализе: Browser crashed"
+                status_code: 500
+                timestamp: 1647875400.0
+        '503':
+          description: Сервис недоступен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: true
+                message: "Сервис не инициализирован"
+                status_code: 503
+                timestamp: 1647875400.0
+
+  /api/v1/analyze/batch:
+    post:
+      tags:
+        - analysis
+      summary: Пакетный анализ нескольких персон
+      description: |
+        Анализ до 10 персон за один запрос.
+        
+        **Время выполнения:** 30-60 секунд × количество персон
+        **Ограничения:** Максимум 10 персон за запрос
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BatchAnalyzeRequest'
+            examples:
+              tech_leaders:
+                summary: Анализ технологических лидеров
+                value:
+                  person_names: ["Elon Musk", "Jeff Bezos", "Bill Gates"]
+                  geo: "US"
+                  timeframe: "today 12-m"
+              russian_politicians:
+                summary: Анализ российских политиков
+                value:
+                  person_names: ["Владимир Путин", "Михаил Мишустин"]
+                  geo: "RU"
+                  timeframe: "today 3-m"
+      responses:
+        '200':
+          description: Результаты пакетного анализа
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AnalyzeResponse'
+              example:
+                - person_name: "Elon Musk"
+                  status: "ok"
+                  execution_time: 35.2
+                  metrics:
+                    average_interest: 15.5
+                    max_interest: 45
+                    min_interest: 2
+                    trend_direction: "rising"
+                    data_points: 12
+                  data: [12, 15, 18, 25, 34, 45, 42, 38, 32, 28, 30, 35]
+                  error_message: null
+                - person_name: "Jeff Bezos"
+                  status: "ok"
+                  execution_time: 42.8
+                  metrics:
+                    average_interest: 8.3
+                    max_interest: 22
+                    min_interest: 0
+                    trend_direction: "stable"
+                    data_points: 12
+                  data: [8, 12, 6, 15, 22, 18, 5, 9, 11, 7, 4, 12]
+                  error_message: null
+        '400':
+          description: Некорректный запрос
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: true
+                message: "Максимум 10 персон за один запрос"
+                status_code: 400
+                timestamp: 1647875400.0
+
+  /api/v1/health:
+    get:
+      tags:
+        - monitoring
+      summary: Проверка состояния сервиса
+      description: |
+        Health check эндпоинт для мониторинга.
+        Проверяет готовность основных компонентов системы.
+      responses:
+        '200':
+          description: Состояние сервиса
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+              examples:
+                healthy:
+                  summary: Сервис работает нормально
+                  value:
+                    status: "healthy"
+                    service: "trends-analyzer"
+                    version: "1.0.0"
+                    timestamp: 1647875400.0
+                    checks:
+                      trends_service: "ok"
+                      browser_available: "ok"
+                unhealthy:
+                  summary: Проблемы с сервисом
+                  value:
+                    status: "unhealthy"
+                    service: "trends-analyzer"
+                    version: "1.0.0"
+                    timestamp: 1647875400.0
+                    checks:
+                      trends_service: "ok"
+                      browser_available: "error"
+        '503':
+          description: Сервис недоступен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/v1/status:
+    get:
+      tags:
+        - monitoring
+      summary: Детальная статистика сервиса
+      description: |
+        Возвращает подробную информацию о состоянии сервиса,
+        включая функциональность, ограничения и статистику кэша.
+      responses:
+        '200':
+          description: Статистика сервиса
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StatusResponse'
+              example:
+                service: "trends-analyzer"
+                version: "1.0.0"
+                uptime: 3600.0
+                status: "running"
+                features:
+                  fast_trends: true
+                  headless_browser: true
+                  batch_processing: true
+                  cors_enabled: true
+                  caching: true
+                limits:
+                  max_batch_size: 10
+                  timeout_seconds: 60
+                  rate_limit: "10 requests/minute"
+                  cache_stats:
+                    entries: 45
+                    hit_rate: 0.78
+                    size_mb: 2.3
+
+  /api/v1/cache/clear:
+    post:
+      tags:
+        - cache
+      summary: Очистка кэша
+      description: |
+        Полная очистка кэша результатов.
+        **Внимание:** Используйте с осторожностью в production.
+      responses:
+        '200':
+          description: Кэш очищен
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: "Кэш успешно очищен"
+                  status:
+                    type: string
+                    example: "ok"
+        '500':
+          description: Ошибка очистки кэша
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/v1/cache/cleanup:
+    post:
+      tags:
+        - cache
+      summary: Очистка истекших записей кэша
+      description: |
+        Удаляет только истекшие записи из кэша.
+        Безопасная операция для регулярного использования.
+      responses:
+        '200':
+          description: Очистка завершена
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: "Удалено 15 истекших записей"
+                  removed_count:
+                    type: integer
+                    example: 15
+                  status:
+                    type: string
+                    example: "ok"
+
+components:
+  schemas:
+    AnalyzeRequest:
+      type: object
+      required:
+        - person_name
+      properties:
+        person_name:
+          type: string
+          minLength: 1
+          maxLength: 100
+          description: "Имя персоны для анализа трендов"
+          example: "Elon Musk"
+        timeframe:
+          type: string
+          default: "today 12-m"
+          description: "Временной диапазон анализа"
+          example: "today 12-m"
+          enum:
+            - "now 1-H"
+            - "now 4-H" 
+            - "now 1-d"
+            - "now 7-d"
+            - "today 1-m"
+            - "today 3-m"
+            - "today 12-m"
+            - "today 5-y"
+            - "all"
+        geo:
+          type: string
+          maxLength: 10
+          default: ""
+          description: "Географический код (ISO 3166-1 alpha-2) или пустая строка для мира"
+          example: "US"
+          pattern: "^([A-Z]{2}|)$"
+
+    BatchAnalyzeRequest:
+      type: object
+      required:
+        - person_names
+      properties:
+        person_names:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 100
+          minItems: 1
+          maxItems: 10
+          description: "Список имен персон для анализа (максимум 10)"
+          example: ["Elon Musk", "Jeff Bezos", "Bill Gates"]
+        timeframe:
+          type: string
+          default: "today 12-m"
+          description: "Временной диапазон для всех персон"
+          example: "today 12-m"
+        geo:
+          type: string
+          maxLength: 10
+          default: ""
+          description: "Географический код для всех персон"
+          example: "US"
+
+    AnalyzeResponse:
+      type: object
+      required:
+        - person_name
+        - status
+      properties:
+        person_name:
+          type: string
+          description: "Имя анализируемой персоны"
+          example: "Elon Musk"
+        status:
+          type: string
+          enum: ["ok", "no_data", "error"]
+          description: "Статус анализа"
+          example: "ok"
+        execution_time:
+          type: number
+          format: float
+          description: "Время выполнения в секундах"
+          example: 45.2
+        metrics:
+          type: object
+          nullable: true
+          description: "Метрики анализа (только при status = ok)"
+          properties:
+            average_interest:
+              type: number
+              format: float
+              description: "Средний индекс популярности"
+              example: 65.4
+            max_interest:
+              type: integer
+              description: "Максимальный индекс популярности"
+              example: 92
+            min_interest:
+              type: integer
+              description: "Минимальный индекс популярности"
+              example: 34
+            trend_direction:
+              type: string
+              enum: ["rising", "falling", "stable"]
+              description: "Направление тренда"
+              example: "rising"
+            data_points:
+              type: integer
+              description: "Количество точек данных"
+              example: 12
+        data:
+          type: array
+          items:
+            type: integer
+            minimum: 0
+            maximum: 100
+          nullable: true
+          description: "Массив значений трендов (только при status = ok)"
+          example: [45, 52, 67, 78, 85, 92, 88, 76, 65, 58, 62, 71]
+        error_message:
+          type: string
+          nullable: true
+          description: "Сообщение об ошибке (только при status = error)"
+          example: null
+
+    HealthResponse:
+      type: object
+      required:
+        - status
+        - service
+        - version
+        - timestamp
+      properties:
+        status:
+          type: string
+          enum: ["healthy", "unhealthy"]
+          description: "Общее состояние сервиса"
+          example: "healthy"
+        service:
+          type: string
+          description: "Название сервиса"
+          example: "trends-analyzer"
+        version:
+          type: string
+          description: "Версия API"
+          example: "1.0.0"
+        timestamp:
+          type: number
+          format: float
+          description: "Время проверки (Unix timestamp)"
+          example: 1647875400.0
+        checks:
+          type: object
+          nullable: true
+          description: "Результаты проверок отдельных компонентов"
+          additionalProperties:
+            type: string
+            enum: ["ok", "error"]
+          example:
+            trends_service: "ok"
+            browser_available: "ok"
+
+    StatusResponse:
+      type: object
+      required:
+        - service
+        - version
+        - uptime
+        - status
+      properties:
+        service:
+          type: string
+          description: "Название сервиса"
+          example: "trends-analyzer"
+        version:
+          type: string
+          description: "Версия сервиса"
+          example: "1.0.0"
+        uptime:
+          type: number
+          format: float
+          description: "Время работы в секундах"
+          example: 3600.0
+        status:
+          type: string
+          description: "Текущий статус работы"
+          example: "running"
+        features:
+          type: object
+          nullable: true
+          description: "Доступные возможности сервиса"
+          additionalProperties:
+            type: boolean
+          example:
+            fast_trends: true
+            headless_browser: true
+            batch_processing: true
+            cors_enabled: true
+            caching: true
+        limits:
+          type: object
+          nullable: true
+          description: "Ограничения и лимиты сервиса"
+          additionalProperties: true
+          example:
+            max_batch_size: 10
+            timeout_seconds: 60
+            rate_limit: "10 requests/minute"
+
+    ErrorResponse:
+      type: object
+      required:
+        - error
+        - message
+        - status_code
+        - timestamp
+      properties:
+        error:
+          type: boolean
+          description: "Флаг ошибки"
+          example: true
+        message:
+          type: string
+          description: "Описание ошибки"
+          example: "Внутренняя ошибка сервера"
+        status_code:
+          type: integer
+          description: "HTTP статус код"
+          example: 500
+        timestamp:
+          type: number
+          format: float
+          description: "Время возникновения ошибки (Unix timestamp)"
+          example: 1647875400.0
+
+  examples:
+    AnalyzeRequestBasic:
+      summary: Базовый запрос
+      value:
+        person_name: "Elon Musk"
+    
+    AnalyzeRequestAdvanced:
+      summary: Продвинутый запрос
+      value:
+        person_name: "Владимир Путин"
+        geo: "RU"
+        timeframe: "today 3-m"
+    
+    BatchAnalyzeRequestTech:
+      summary: Технологические лидеры
+      value:
+        person_names: ["Elon Musk", "Jeff Bezos", "Bill Gates", "Tim Cook"]
+        geo: "US"
+        timeframe: "today 12-m"
